@@ -240,7 +240,79 @@ body {
 
   <script>
     const DATA = {{CARD_DATA}};
-    // JS will be added in Task 3
+    const cards = DATA.cards;
+    let currentIndex = 0;
+
+    const cardEl = document.getElementById('card-display');
+    const categoryEl = document.getElementById('card-category');
+    const titleEl = document.getElementById('card-title');
+    const summaryEl = document.getElementById('card-summary');
+    const keypointsEl = document.getElementById('card-keypoints');
+    const progressEl = document.getElementById('progress');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function renderCard(index) {
+      const card = cards[index];
+      categoryEl.textContent = card.category || '';
+      titleEl.textContent = card.title;
+      summaryEl.textContent = card.summary;
+      keypointsEl.innerHTML = card.keyPoints
+        .map(p => `<li>${p}</li>`)
+        .join('');
+      progressEl.textContent = `${index + 1} / ${cards.length}`;
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === cards.length - 1;
+    }
+
+    function goTo(newIndex, direction) {
+      if (newIndex < 0 || newIndex >= cards.length) return;
+      const slideOut = direction === 'next' ? 'slide-left' : 'slide-right';
+      const slideIn = direction === 'next' ? 'slide-right' : 'slide-left';
+
+      cardEl.classList.add(slideOut);
+      setTimeout(() => {
+        currentIndex = newIndex;
+        renderCard(currentIndex);
+        cardEl.classList.remove(slideOut);
+        cardEl.classList.add(slideIn);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            cardEl.classList.remove(slideIn);
+          });
+        });
+      }, 300);
+    }
+
+    prevBtn.addEventListener('click', () => goTo(currentIndex - 1, 'prev'));
+    nextBtn.addEventListener('click', () => goTo(currentIndex + 1, 'next'));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') goTo(currentIndex - 1, 'prev');
+      if (e.key === 'ArrowRight') goTo(currentIndex + 1, 'next');
+    });
+
+    // Mobile swipe support
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      // Only trigger if horizontal swipe > 50px and more horizontal than vertical
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) goTo(currentIndex + 1, 'next');
+        if (dx > 0) goTo(currentIndex - 1, 'prev');
+      }
+    }, { passive: true });
+
+    // Initial render
+    renderCard(0);
   </script>
 </body>
 </html>
