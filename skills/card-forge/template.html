@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TITLE}} — CardForge</title>
+  <style>
+    /* Styles will be added in Task 2 */
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <h1 class="doc-title">{{TITLE}}</h1>
+    <a class="source-link" href="{{SOURCE}}" target="_blank" rel="noopener">Source ↗</a>
+  </header>
+
+  <main class="card-container">
+    <div class="card" id="card-display">
+      <span class="card-category" id="card-category"></span>
+      <h2 class="card-title" id="card-title"></h2>
+      <p class="card-summary" id="card-summary"></p>
+      <ul class="card-keypoints" id="card-keypoints"></ul>
+    </div>
+  </main>
+
+  <footer class="bottom-bar">
+    <button class="nav-btn" id="prev-btn" aria-label="Previous card">← Prev</button>
+    <span class="progress" id="progress">1 / 1</span>
+    <button class="nav-btn" id="next-btn" aria-label="Next card">Next →</button>
+  </footer>
+
+  <div class="shortcut-hint">← → arrow keys to navigate</div>
+
+  <script>
+    const DATA = {{CARD_DATA}};
+    // JS will be added in Task 3
+  </script>
+</body>
+</html>
