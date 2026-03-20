@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>科技爱好者周刊第293期 — CardForge</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --accent: #8b7ec8;
+  --accent-light: #a99bdb;
+  --accent-bg: rgba(139,126,200,0.05);
+  --text-primary: #2d2a3e;
+  --text-secondary: #5e5a6e;
+  --text-muted: #a09cae;
+  --surface: #ffffff;
+  --border: rgba(0,0,0,0.05);
+  --bg: #faf9fc;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 50%, rgba(180,170,220,0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 20%, rgba(200,180,210,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 90%, rgba(170,190,220,0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== TOP BAR ===== */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+  opacity: 0;
+  transform: translateY(-10px);
+  animation: fadeDown 0.6s 0.3s ease forwards;
+}
+
+.doc-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+}
+
+.source-link {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.source-link:hover { opacity: 1; }
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar-track {
+  height: 3px;
+  background: rgba(0,0,0,0.04);
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+  opacity: 0;
+  animation: fadeIn 0.4s 0.5s ease forwards;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(139,126,200,0.25), rgba(169,155,219,0.35));
+  border-radius: 0 2px 2px 0;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.progress-bar-fill::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  box-shadow: 0 0 8px rgba(139,126,200,0.3);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 6px rgba(139,126,200,0.2); }
+  50% { transform: scale(1.3); box-shadow: 0 0 12px rgba(139,126,200,0.35); }
+}
+
+/* ===== CAROUSEL ===== */
+.carousel-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+  padding: 20px 0;
+}
+
+.carousel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+/* ===== CARD ===== */
+.card {
+  position: absolute;
+  width: min(640px, 45vw);
+  min-height: 400px;
+  max-height: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 44px 44px 36px 48px;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Color bar on left side */
+  border-left: 4px solid var(--card-color, var(--accent-light));
+}
+
+.card.active {
+  border-color: rgba(139,126,200,0.08);
+  box-shadow:
+    0px 1px 3px 0px rgba(0,0,0,0.12),
+    0px 4px 8px 3px rgba(0,0,0,0.06),
+    0 20px 48px -12px rgba(139,126,200,0.1);
+  cursor: default;
+}
+
+.card.active:hover {
+  box-shadow:
+    0px 2px 4px 0px rgba(0,0,0,0.12),
+    0px 6px 12px 4px rgba(0,0,0,0.06),
+    0 24px 56px -12px rgba(139,126,200,0.12);
+}
+
+/* Inactive cards: glassmorphism + M3 state layer */
+.card:not(.active) {
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.5);
+  box-shadow: 0px 1px 2px 0px rgba(0,0,0,0.1), 0px 1px 3px 1px rgba(0,0,0,0.05);
+}
+
+.card:not(.active):hover {
+  background: rgba(255,255,255,0.6);
+  border-color: rgba(255,255,255,0.7);
+  box-shadow: 0px 1px 2px 0px rgba(0,0,0,0.12), 0px 2px 6px 2px rgba(0,0,0,0.08);
+}
+
+.card:not(.active) .card-category-pill { opacity: 0.35; }
+.card:not(.active) .card-title { color: var(--text-muted); opacity: 0.55; }
+.card:not(.active) .card-summary { opacity: 0; max-height: 0; margin: 0; }
+.card:not(.active) .card-keypoints { opacity: 0; max-height: 0; padding: 0; }
+.card:not(.active) .card-emoji { opacity: 0.25; }
+
+/* Card emoji — top right, replaces boring numbers */
+.card-emoji {
+  font-size: 40px;
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  pointer-events: none;
+  transition: all 0.5s;
+  filter: saturate(0.85);
+}
+
+/* Category pill — colorful per category */
+.card-category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 100px;
+  margin-bottom: 18px;
+  align-self: flex-start;
+  transition: opacity 0.5s;
+}
+
+.card-category-pill:empty { display: none; }
+
+.card-category-pill[data-color="indigo"] { color: #6358b0; background: rgba(99,88,176,0.1); }
+.card-category-pill[data-color="emerald"] { color: #2a8a62; background: rgba(42,138,98,0.1); }
+.card-category-pill[data-color="amber"] { color: #a67520; background: rgba(166,117,32,0.1); }
+.card-category-pill[data-color="rose"] { color: #c0506a; background: rgba(192,80,106,0.1); }
+.card-category-pill[data-color="sky"] { color: #2a7da8; background: rgba(42,125,168,0.1); }
+.card-category-pill[data-color="violet"] { color: #8050b0; background: rgba(128,80,176,0.1); }
+
+.card-title {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+  transition: all 0.5s;
+}
+
+.card-summary {
+  font-size: 15.5px;
+  line-height: 1.8;
+  color: #47445a;
+  margin-bottom: 20px;
+  transition: all 0.5s;
+  overflow: hidden;
+}
+
+.card-keypoints {
+  list-style: none;
+  padding: 0;
+  margin-top: auto;
+  transition: all 0.5s;
+  overflow: hidden;
+  background: rgba(139,126,200,0.04);
+  border-radius: 12px;
+  padding: 6px 0;
+  border-left: 3px solid rgba(139,126,200,0.15);
+}
+
+.card-keypoints li {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #47445a;
+  padding: 9px 16px 9px 32px;
+  position: relative;
+  font-weight: 500;
+}
+
+.card-keypoints li + li {
+  border-top: 1px solid rgba(0,0,0,0.04);
+}
+
+.card-keypoints li::before {
+  content: '→';
+  position: absolute;
+  left: 14px;
+  color: var(--accent-light);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ===== CONTROLS ===== */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 40px 20px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 0.5s 0.6s ease forwards;
+}
+
+.nav-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 18px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.nav-btn:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: rgba(139,126,200,0.12);
+}
+
+.nav-btn:active, .nav-btn.pressed {
+  transform: scale(0.9);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.nav-btn:disabled {
+  opacity: 0.15;
+  cursor: default;
+  pointer-events: none;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.08);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.dot:hover { background: rgba(0,0,0,0.15); }
+
+.dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+}
+
+.shortcut-hint {
+  position: fixed;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 20;
+}
+
+body:hover .shortcut-hint { opacity: 0.35; }
+
+/* ===== COMPLETION SCREEN ===== */
+.completion {
+  position: fixed;
+  inset: 0;
+  background: rgba(248,250,252,0.97);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.completion.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.completion-emoji {
+  font-size: 64px;
+  margin-bottom: 24px;
+  animation: bounce 0.6s ease;
+}
+
+.completion-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.completion-subtitle {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+}
+
+.completion-stats {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 36px;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-number {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.completion-btn {
+  padding: 14px 32px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.completion-btn:hover {
+  background: #7b6fae;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(139,126,200,0.25);
+}
+
+.completion-source {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--accent);
+  text-decoration: none;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.completion-source:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeDown {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+@keyframes bounce {
+  0% { transform: scale(0.3) rotate(-10deg); }
+  50% { transform: scale(1.15) rotate(5deg); }
+  70% { transform: scale(0.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 640px) {
+  .card {
+    width: 350px;
+    min-height: 300px;
+    max-height: 440px;
+    padding: 32px 28px 28px 32px;
+    border-radius: 22px;
+  }
+
+  .card-emoji { font-size: 32px; top: 20px; right: 22px; }
+  .card-title { font-size: 22px; }
+  .card-summary { font-size: 14.5px; }
+  .card-keypoints li { font-size: 13px; }
+  .top-bar { padding: 12px 20px; }
+  .controls { padding: 10px 20px 16px; }
+  .carousel-wrapper { perspective: 900px; }
+  .completion-title { font-size: 26px; }
+  .completion-stats { gap: 24px; }
+  .stat-number { font-size: 28px; }
+}
+
+/* Large desktop: cards get even bigger */
+@media (min-width: 1400px) {
+  .card {
+    min-height: 440px;
+    max-height: 580px;
+    padding: 48px 52px 40px 56px;
+  }
+
+  .card-title { font-size: 30px; }
+  .card-summary { font-size: 17px; }
+  .card-keypoints li { font-size: 15px; }
+  .card-emoji { font-size: 52px; }
+}
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div style="display:flex;align-items:center;gap:16px;overflow:hidden">
+      <span style="font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.03em;flex-shrink:0">⚒ CardForge</span>
+      <h1 class="doc-title">科技爱好者周刊第293期</h1>
+    </div>
+    <a class="source-link" href="https://www.ruanyifeng.com/blog/2024/03/weekly-issue-293.html" target="_blank" rel="noopener">View source ↗</a>
+  </header>
+
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progress-bar"></div>
+  </div>
+
+  <main class="carousel-wrapper">
+    <div class="carousel" id="carousel"></div>
+  </main>
+
+  <nav class="controls">
+    <button class="nav-btn" id="prev-btn" aria-label="Previous card">‹</button>
+    <div class="dots" id="dots"></div>
+    <span class="progress-text" id="progress">1 / 1</span>
+    <button class="nav-btn" id="next-btn" aria-label="Next card">›</button>
+  </nav>
+
+  <div class="shortcut-hint">← → to navigate</div>
+
+  <!-- Completion Screen -->
+  <div class="completion" id="completion">
+    <div class="completion-emoji">🦖</div>
+    <div class="completion-title" id="completion-title">You made it!</div>
+    <div class="completion-subtitle" id="completion-sub">Here's what you just learned</div>
+    <div class="completion-stats">
+      <div class="stat">
+        <div class="stat-number" id="stat-cards">0</div>
+        <div class="stat-label" id="label-cards">Concepts</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number" id="stat-categories">0</div>
+        <div class="stat-label" id="label-categories">Topics</div>
+      </div>
+    </div>
+    <button class="completion-btn" id="restart-btn">Review Again ↻</button>
+    <a class="completion-source" id="completion-source" href="https://www.ruanyifeng.com/blog/2024/03/weekly-issue-293.html" target="_blank" rel="noopener">Read the original ↗</a>
+  </div>
+
+  <script>
+    const DATA = {"meta":{"title":"科技爱好者周刊第293期","source":"https://www.ruanyifeng.com/blog/2024/03/weekly-issue-293.html","generatedAt":"2026-03-20","lang":"zh"},"cards":[{"id":1,"title":"一周 = 一年的 2% ⏳","summary":"GitHub 前 CEO 说了一句扎心的话：一周是一年的 2%。虚度一周就浪费了一年的 2%，反过来过好每周，一年就会很充实。","keyPoints":["这不是鸡汤，是简单的数学","52 周，每周都值得认真对待"],"category":"思维启发"},{"id":2,"title":"两千年前的书被 AI 读出来了 📜","summary":"公元79年火山爆发把一堆古书烧成碳。碳化到碰一下就碎的那种。结果2023年一个21岁大学生用机器学习读出了第一个词——「紫色」。","keyPoints":["维苏威火山埋了1800多卷古书","100万美元悬赏，21岁小伙拿了第一名","模型已开源在 GitHub 上"],"category":"硬核科技"},{"id":3,"title":"纸钢琴：零成本练琴方案 🎹","summary":"有人在两张 A4 纸上画方框，用摄像头捕捉手指动作，让电脑发出钢琴声。没有手感，但真的能出声，而且成本为零。","keyPoints":["两张纸 + 摄像头 = 钢琴","项目已发布在 GitHub 上"],"category":"有趣项目"},{"id":4,"title":"赛博卡车的帐篷翻车了 🏕️","summary":"特斯拉赛博卡车2019年展示的配套帐篷终于发货了，但实际外观和原来设计差别巨大。售价3000美元（约2.2万人民币），车主们炸了。","keyPoints":["等了5年，结果长得不一样","3000美元买个帐篷，你愿意吗？"],"category":"科技八卦"},{"id":5,"title":"苹果汽车：研发10年，造了个货车 🚐","summary":"苹果花了10年搞汽车项目，最后宣布取消。泄露的照片显示他们造的居然是小货车不是轿车。有人吐槽：特斯拉年销不到200万辆，苹果看不上。","keyPoints":["10年研发，最终放弃","原型是小货车，不是想象中的酷车","汽车市场规模对苹果来说太小了"],"category":"科技八卦"},{"id":6,"title":"黄仁勋回母校演讲 💬","summary":"英伟达 CEO 黄仁勋2024年3月回斯坦福做了两次演讲。这哥们儿现在基本是 AI 时代的教父级人物，他说的每句话都值得听。","keyPoints":["AI 芯片之王的思维方式","斯坦福演讲已有中文翻译"],"category":"值得关注"},{"id":7,"title":"Meta 的 GPU 军火库 🔥","summary":"Meta 拥有两个各含24576块 H100 GPU 的集群，计划年底扩充到35万块。这个规模已经不是「有钱」能形容的了。","keyPoints":["两个集群，每个约2.5万块 H100","年底目标：35万块 GPU","算力军备竞赛还在加速"],"category":"值得关注"},{"id":8,"title":"代码注释能减少技术债 📝","summary":"很多人觉得「好代码不需要注释」，但有篇文章反驳了这个观点。写注释不是因为代码烂，而是因为未来的你会忘记当时为什么这么写。","keyPoints":["注释是给三个月后的自己看的","减少技术债，从写清楚「为什么」开始"],"category":"开发者"},{"id":9,"title":"乔布斯的遗照背后的故事 📸","summary":"那张经典的乔布斯照片，摄影师只用了30分钟。他让乔布斯想象：「对面有人不同意你，但你知道自己是对的。」于是有了那个坚定的眼神。","keyPoints":["摄影师说30分钟就够了","一句引导词创造了21世纪最经典人像","乔布斯看完说这可能是最好的照片"],"category":"故事"},{"id":10,"title":"李彦宏：以后人人都是程序员 🤖","summary":"百度董事长李彦宏说了一句大胆的话：以后不会有「程序员」这个职业了，只要会说话，人人都能编程。不管你同不同意，这个趋势确实在发生。","keyPoints":["自然语言编程正在成为现实","AI 编程工具已经在颠覆行业"],"category":"思维启发"},{"id":11,"title":"幸福的三大要素 ✨","summary":"19世纪的查默斯医生总结了幸福的秘诀：有事做、有人爱、有期待。简单到不能再简单，但你仔细想想——真的是这样。","keyPoints":["有要做的事 → 意义感","有要爱的人 → 归属感","有寄予希望的东西 → 驱动力"],"category":"思维启发"}]};
+    const cards = DATA.cards;
+    let currentIndex = 0;
+    let isAnimating = false;
+
+    // i18n — detect language from meta.lang
+    const lang = DATA.meta.lang || 'auto';
+    const isZh = lang === 'zh' || (lang === 'auto' && /[\u4e00-\u9fff]/.test(cards[0]?.title || ''));
+    const i18n = isZh ? {
+      completion: '学完啦！',
+      subtitle: (n, title) => `${n} 个知识点 —「${title}」`,
+      concepts: '知识点',
+      topics: '主题',
+      restart: '再看一遍 ↻',
+      source: '阅读原文 ↗'
+    } : {
+      completion: 'You made it!',
+      subtitle: (n, title) => `${n} concepts about "${title}"`,
+      concepts: 'Concepts',
+      topics: 'Topics',
+      restart: 'Review Again ↻',
+      source: 'Read the original ↗'
+    };
+
+    const carousel = document.getElementById('carousel');
+    const progressEl = document.getElementById('progress');
+    const progressBar = document.getElementById('progress-bar');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const dotsContainer = document.getElementById('dots');
+    const completion = document.getElementById('completion');
+
+    // Category → color mapping
+    const categoryColors = {};
+    const palette = ['indigo','emerald','amber','rose','sky','violet'];
+    const paletteHex = {
+      indigo: '#8b7ec8',
+      emerald: '#4ead80',
+      amber: '#d4a040',
+      rose: '#d4708a',
+      sky: '#50a0cc',
+      violet: '#9870c0'
+    };
+    let colorIdx = 0;
+    cards.forEach(c => {
+      if (c.category && !categoryColors[c.category]) {
+        categoryColors[c.category] = palette[colorIdx % palette.length];
+        colorIdx++;
+      }
+    });
+
+    // Create card elements with staggered entry animation
+    const cardEls = cards.map((card, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      const color = categoryColors[card.category] || 'indigo';
+      const hex = paletteHex[color] || paletteHex.indigo;
+      el.style.setProperty('--card-color', hex);
+
+      // Extract emoji from title if present, otherwise use category-based one
+      let emoji = '';
+      const emojiMatch = card.title.match(/(\p{Emoji_Presentation}|\p{Extended_Pictographic})/u);
+      if (emojiMatch) {
+        emoji = emojiMatch[0];
+      }
+
+      el.innerHTML = `
+        ${emoji ? `<span class="card-emoji">${emoji}</span>` : ''}
+        <span class="card-category-pill" data-color="${color}">${card.category || ''}</span>
+        <h2 class="card-title">${card.title}</h2>
+        <p class="card-summary">${card.summary}</p>
+        <ul class="card-keypoints">
+          ${card.keyPoints.map(p => `<li>${p}</li>`).join('')}
+        </ul>
+      `;
+      el.addEventListener('click', () => {
+        if (i !== currentIndex) goTo(i);
+      });
+      carousel.appendChild(el);
+
+      // Staggered entry: position first, then fade in
+      return el;
+    });
+
+    // Create dots
+    const dotEls = cards.map((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.addEventListener('click', () => goTo(i));
+      dotsContainer.appendChild(dot);
+      return dot;
+    });
+
+    // Initial layout — no stagger animation, just render immediately
+    layoutCards();
+
+    function layoutCards() {
+      const isMobile = window.innerWidth <= 640;
+      const vw = window.innerWidth;
+      const cardW = isMobile ? 350 : Math.min(640, vw * 0.45);
+      const gap = isMobile ? 30 : Math.max(20, vw * 0.015);
+
+      cardEls.forEach((el, i) => {
+        const offset = i - currentIndex;
+        const abs = Math.abs(offset);
+        const active = offset === 0;
+
+        const tx = offset * (cardW * 0.52 + gap);
+        const tz = active ? 50 : -abs * 80;
+        const ry = offset * -10;
+        const s = active ? 1 : Math.max(0.78 - abs * 0.05, 0.55);
+        const op = active ? 1 : Math.max(0.65 - abs * 0.18, 0);
+
+        el.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${s})`;
+        el.style.opacity = op;
+        el.style.zIndex = 10 - abs;
+        el.style.pointerEvents = abs <= 2 ? 'auto' : 'none';
+        el.classList.toggle('active', active);
+      });
+
+      dotEls.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+      progressEl.textContent = `${currentIndex + 1} / ${cards.length}`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === cards.length - 1;
+
+      // Progress bar
+      const pct = ((currentIndex + 1) / cards.length) * 100;
+      progressBar.style.width = pct + '%';
+    }
+
+    function showCompletion() {
+      const categories = new Set(cards.map(c => c.category).filter(Boolean));
+      document.getElementById('stat-cards').textContent = cards.length;
+      document.getElementById('stat-categories').textContent = categories.size;
+      document.getElementById('completion-title').textContent = i18n.completion;
+      document.getElementById('completion-sub').textContent = i18n.subtitle(cards.length, DATA.meta.title);
+      document.getElementById('label-cards').textContent = i18n.concepts;
+      document.getElementById('label-categories').textContent = i18n.topics;
+      document.getElementById('restart-btn').textContent = i18n.restart;
+      document.getElementById('completion-source').textContent = i18n.source;
+      completion.classList.add('show');
+    }
+
+    function goTo(idx) {
+      if (isAnimating || idx < 0 || idx >= cards.length || idx === currentIndex) return;
+      isAnimating = true;
+      currentIndex = idx;
+      layoutCards();
+      setTimeout(() => { isAnimating = false; }, 650);
+    }
+
+    // Nav button press visual feedback
+    function flashBtn(btn) {
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 150);
+    }
+
+    prevBtn.addEventListener('click', () => { flashBtn(prevBtn); goTo(currentIndex - 1); });
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex === cards.length - 1) {
+        showCompletion();
+      } else {
+        flashBtn(nextBtn);
+        goTo(currentIndex + 1);
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (completion.classList.contains('show')) return;
+      if (e.key === 'ArrowLeft') { flashBtn(prevBtn); goTo(currentIndex - 1); }
+      if (e.key === 'ArrowRight') {
+        if (currentIndex === cards.length - 1) { showCompletion(); }
+        else { flashBtn(nextBtn); goTo(currentIndex + 1); }
+      }
+    });
+
+    // Wheel
+    let wc = false;
+    document.addEventListener('wheel', e => {
+      if (wc || completion.classList.contains('show')) return;
+      wc = true;
+      if (e.deltaY > 0 || e.deltaX > 0) {
+        if (currentIndex === cards.length - 1) showCompletion();
+        else goTo(currentIndex + 1);
+      }
+      else if (e.deltaY < 0 || e.deltaX < 0) goTo(currentIndex - 1);
+      setTimeout(() => { wc = false; }, 600);
+    }, { passive: true });
+
+    // Touch
+    let tx0 = 0, ty0 = 0;
+    document.addEventListener('touchstart', e => {
+      tx0 = e.changedTouches[0].clientX;
+      ty0 = e.changedTouches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (completion.classList.contains('show')) return;
+      const dx = e.changedTouches[0].clientX - tx0;
+      const dy = e.changedTouches[0].clientY - ty0;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) {
+          if (currentIndex === cards.length - 1) showCompletion();
+          else goTo(currentIndex + 1);
+        } else {
+          goTo(currentIndex - 1);
+        }
+      }
+    }, { passive: true });
+
+    // Restart
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      completion.classList.remove('show');
+      currentIndex = 0;
+      layoutCards();
+    });
+
+    // Resize handler
+    window.addEventListener('resize', layoutCards);
+  </script>
+</body>
+</html>

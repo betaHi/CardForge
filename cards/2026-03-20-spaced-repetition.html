@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaced Repetition — CardForge</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --accent: #6366f1;
+  --accent-light: #818cf8;
+  --accent-bg: rgba(99,102,241,0.06);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --surface: #ffffff;
+  --border: rgba(0,0,0,0.06);
+  --bg: #f8fafc;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(168,85,247,0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(59,130,246,0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== TOP BAR ===== */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+  opacity: 0;
+  transform: translateY(-10px);
+  animation: fadeDown 0.6s 0.3s ease forwards;
+}
+
+.doc-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+}
+
+.source-link {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.source-link:hover { opacity: 1; }
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar-track {
+  height: 3px;
+  background: rgba(0,0,0,0.04);
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+  opacity: 0;
+  animation: fadeIn 0.4s 0.5s ease forwards;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  border-radius: 0 2px 2px 0;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.progress-bar-fill::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(99,102,241,0.4);
+}
+
+/* ===== CAROUSEL ===== */
+.carousel-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+  padding: 20px 0;
+}
+
+.carousel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+/* ===== CARD ===== */
+.card {
+  position: absolute;
+  width: 520px;
+  min-height: 340px;
+  max-height: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 40px 40px 32px;
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Entry animation */
+  opacity: 0;
+  transform: translateY(60px) scale(0.9);
+}
+
+.card.entered {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.card.active {
+  border-color: rgba(99,102,241,0.1);
+  box-shadow:
+    0 0 0 1px rgba(99,102,241,0.04),
+    0 4px 6px -1px rgba(0,0,0,0.03),
+    0 20px 50px -12px rgba(99,102,241,0.12),
+    0 40px 80px -20px rgba(0,0,0,0.08);
+  cursor: default;
+}
+
+.card.active:hover {
+  box-shadow:
+    0 0 0 1px rgba(99,102,241,0.06),
+    0 4px 6px -1px rgba(0,0,0,0.03),
+    0 24px 56px -12px rgba(99,102,241,0.15),
+    0 44px 88px -20px rgba(0,0,0,0.09);
+}
+
+.card:not(.active) {
+  background: rgba(255,255,255,0.65);
+}
+
+.card:not(.active):hover {
+  background: rgba(255,255,255,0.8);
+  transform: translateY(-2px);
+}
+
+.card:not(.active) .card-category-pill { opacity: 0.25; }
+.card:not(.active) .card-title { color: var(--text-muted); opacity: 0.45; }
+.card:not(.active) .card-summary { opacity: 0; max-height: 0; margin: 0; }
+.card:not(.active) .card-keypoints { opacity: 0; max-height: 0; }
+.card:not(.active) .card-emoji { opacity: 0.2; }
+
+/* Card emoji — top right, replaces boring numbers */
+.card-emoji {
+  font-size: 40px;
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  pointer-events: none;
+  transition: all 0.5s;
+  filter: saturate(0.85);
+}
+
+/* Category pill — colorful per category */
+.card-category-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 100px;
+  margin-bottom: 18px;
+  align-self: flex-start;
+  transition: opacity 0.5s;
+}
+
+.card-category-pill:empty { display: none; }
+
+.card-category-pill[data-color="indigo"] { color: #4f46e5; background: rgba(79,70,229,0.08); }
+.card-category-pill[data-color="emerald"] { color: #059669; background: rgba(5,150,105,0.08); }
+.card-category-pill[data-color="amber"] { color: #d97706; background: rgba(217,119,6,0.08); }
+.card-category-pill[data-color="rose"] { color: #e11d48; background: rgba(225,29,72,0.08); }
+.card-category-pill[data-color="sky"] { color: #0284c7; background: rgba(2,132,199,0.08); }
+.card-category-pill[data-color="violet"] { color: #7c3aed; background: rgba(124,58,237,0.08); }
+
+.card-title {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+  transition: all 0.5s;
+}
+
+.card-summary {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  transition: all 0.5s;
+  overflow: hidden;
+}
+
+.card-keypoints {
+  list-style: none;
+  padding: 0;
+  margin-top: auto;
+  transition: all 0.5s;
+  overflow: hidden;
+  background: rgba(0,0,0,0.015);
+  border-radius: 12px;
+  padding: 4px 0;
+}
+
+.card-keypoints li {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  padding: 9px 16px 9px 36px;
+  position: relative;
+}
+
+.card-keypoints li + li {
+  border-top: 1px solid rgba(0,0,0,0.04);
+}
+
+.card-keypoints li::before {
+  content: '→';
+  position: absolute;
+  left: 14px;
+  color: var(--accent-light);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ===== CONTROLS ===== */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 40px 20px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fadeUp 0.5s 0.6s ease forwards;
+}
+
+.nav-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 18px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.nav-btn:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: rgba(99,102,241,0.15);
+}
+
+.nav-btn:active, .nav-btn.pressed {
+  transform: scale(0.9);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.nav-btn:disabled {
+  opacity: 0.15;
+  cursor: default;
+  pointer-events: none;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.08);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.dot:hover { background: rgba(0,0,0,0.15); }
+
+.dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+}
+
+.shortcut-hint {
+  position: fixed;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 20;
+}
+
+body:hover .shortcut-hint { opacity: 0.35; }
+
+/* ===== COMPLETION SCREEN ===== */
+.completion {
+  position: fixed;
+  inset: 0;
+  background: rgba(248,250,252,0.97);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.completion.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.completion-emoji {
+  font-size: 64px;
+  margin-bottom: 24px;
+  animation: bounce 0.6s ease;
+}
+
+.completion-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.completion-subtitle {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+}
+
+.completion-stats {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 36px;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-number {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.completion-btn {
+  padding: 14px 32px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.completion-btn:hover {
+  background: #4f46e5;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(99,102,241,0.3);
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeDown {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+@keyframes bounce {
+  0% { transform: scale(0.3) rotate(-10deg); }
+  50% { transform: scale(1.15) rotate(5deg); }
+  70% { transform: scale(0.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 640px) {
+  .card {
+    width: 340px;
+    min-height: 280px;
+    max-height: 420px;
+    padding: 28px 24px 24px;
+    border-radius: 18px;
+  }
+
+  .card-emoji { font-size: 30px; top: 18px; right: 20px; }
+  .card-title { font-size: 21px; }
+  .card-summary { font-size: 14px; }
+  .card-keypoints li { font-size: 13px; }
+  .top-bar { padding: 12px 20px; }
+  .controls { padding: 10px 20px 16px; }
+  .carousel-wrapper { perspective: 900px; }
+  .completion-title { font-size: 26px; }
+  .completion-stats { gap: 24px; }
+  .stat-number { font-size: 28px; }
+}
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <h1 class="doc-title">Spaced Repetition</h1>
+    <a class="source-link" href="https://en.wikipedia.org/wiki/Spaced_repetition" target="_blank" rel="noopener">View source ↗</a>
+  </header>
+
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progress-bar"></div>
+  </div>
+
+  <main class="carousel-wrapper">
+    <div class="carousel" id="carousel"></div>
+  </main>
+
+  <nav class="controls">
+    <button class="nav-btn" id="prev-btn" aria-label="Previous card">‹</button>
+    <div class="dots" id="dots"></div>
+    <span class="progress-text" id="progress">1 / 1</span>
+    <button class="nav-btn" id="next-btn" aria-label="Next card">›</button>
+  </nav>
+
+  <div class="shortcut-hint">← → to navigate</div>
+
+  <!-- Completion Screen -->
+  <div class="completion" id="completion">
+    <div class="completion-emoji">🎉</div>
+    <div class="completion-title">You made it!</div>
+    <div class="completion-subtitle" id="completion-sub">Here's what you just learned</div>
+    <div class="completion-stats">
+      <div class="stat">
+        <div class="stat-number" id="stat-cards">0</div>
+        <div class="stat-label">Concepts</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number" id="stat-categories">0</div>
+        <div class="stat-label">Topics</div>
+      </div>
+    </div>
+    <button class="completion-btn" id="restart-btn">Review Again ↻</button>
+  </div>
+
+  <script>
+    const DATA = {"meta":{"title":"Spaced Repetition","source":"https://en.wikipedia.org/wiki/Spaced_repetition","generatedAt":"2026-03-20","lang":"auto"},"cards":[{"id":1,"title":"Your Brain Has a Delete Button 🧠","summary":"You forget 70% of what you learn within 24 hours. Spaced repetition is the hack that fights back — it's like hitting \"save\" on your brain at exactly the right moments.","keyPoints":["Without review, memories fade on a predictable curve","Reviewing at the right time makes memories stick permanently"],"category":"The Hook"},{"id":2,"title":"Meet the Forgetting Curve","summary":"In the 1880s, Hermann Ebbinghaus discovered something wild: forgetting isn't random — it follows a precise mathematical curve. Think of it like a leaky bucket: water drains at a predictable rate.","keyPoints":["Memory drops sharply after learning, then levels off","Each review \"patches the leak\" and slows the drain"],"category":"Foundation"},{"id":3,"title":"The Magic of Spacing","summary":"Here's the counterintuitive part: making recall harder actually makes memories stronger. It's like lifting weights — the struggle IS the workout for your brain.","keyPoints":["Harder retrieval = deeper encoding in long-term memory","Easy review = wasted time, no real learning"],"category":"Core Insight"},{"id":4,"title":"How the Intervals Work 💡","summary":"You review something after 1 day, then 3 days, then 7, then 30... Each time you successfully remember, the interval doubles. Get it wrong? Back to square one.","keyPoints":["Correct recall → double the wait time","Wrong answer → reset to short interval","The goal: review right before you'd forget"],"category":"Mechanics"},{"id":5,"title":"The Leitner Box System","summary":"Picture 5 boxes on your desk. New cards go in Box 1 (daily review). Get it right? It moves to Box 2 (every 3 days). Wrong? Straight back to Box 1. Simple, physical, brilliant.","keyPoints":["Box 1 = daily, Box 5 = monthly","No computer needed — just boxes and discipline","Invented by Sebastian Leitner in 1973"],"category":"Methods"},{"id":6,"title":"It's Not Just for Flashcards","summary":"People used to think spaced repetition only worked for memorizing facts. Turns out it also helps you learn math formulas, surgical procedures, and even riding a bike. If your brain can learn it, spacing helps.","keyPoints":["Math students scored higher with spaced practice","Surgeons improved with spaced simulation training","Works for procedural skills, not just trivia"],"category":"Aha Moment"},{"id":7,"title":"Alzheimer's Patients Can Use It","summary":"Here's something beautiful: even patients with Alzheimer's can learn new names and daily routines using spaced repetition. One woman learned her grandchild's name over the phone and remembered it 5 days later.","keyPoints":["Works even with severe memory impairment","High success rate with almost zero errors","Patients retained info for weeks to months"],"category":"Real Impact"},{"id":8,"title":"Software Changed Everything","summary":"In the 1980s, computers took over the scheduling. Instead of managing physical boxes, software tracks thousands of cards and calculates the perfect review time for each one. You just show up and review.","keyPoints":["Software handles the scheduling math for you","Each card gets its own personalized timeline","First SRS software: SuperMemo, launched 1987"],"category":"Evolution"},{"id":9,"title":"Anki: The People's Champion","summary":"Anki is free, open-source, and runs on everything. Medical students, language learners, and trivia nerds all swear by it. It uses the FSRS algorithm — the latest science baked into code.","keyPoints":["Free and open-source, huge community","FSRS algorithm added in 2023 for better scheduling","Supports images, audio, and custom card types"],"category":"Tools"},{"id":10,"title":"The Pimsleur Trick 🎯","summary":"Language teacher Paul Pimsleur figured out the perfect intervals for audio learning: 5 seconds, 25 seconds, 2 minutes, 10 minutes, 1 hour, 5 hours, 1 day... all the way to 2 years. This became the Pimsleur language courses.","keyPoints":["Designed specifically for spoken language","Very short initial intervals (seconds, not days)","Published the schedule in a 1967 paper"],"category":"Methods"},{"id":11,"title":"Your Takeaway: Start Small","summary":"You don't need fancy software. Grab a stack of index cards, make 5 boxes, and start reviewing. The algorithm doesn't matter as much as the habit. The best spaced repetition system is the one you actually use.","keyPoints":["Leitner boxes work perfectly for beginners","Consistency beats optimization every time","Even 10 minutes a day compounds massively"],"category":"Action Step"}]};
+    const cards = DATA.cards;
+    let currentIndex = 0;
+    let isAnimating = false;
+    let startTime = Date.now();
+
+    const carousel = document.getElementById('carousel');
+    const progressEl = document.getElementById('progress');
+    const progressBar = document.getElementById('progress-bar');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const dotsContainer = document.getElementById('dots');
+    const completion = document.getElementById('completion');
+
+    // Category → color mapping
+    const categoryColors = {};
+    const palette = ['indigo','emerald','amber','rose','sky','violet'];
+    let colorIdx = 0;
+    cards.forEach(c => {
+      if (c.category && !categoryColors[c.category]) {
+        categoryColors[c.category] = palette[colorIdx % palette.length];
+        colorIdx++;
+      }
+    });
+
+    // Create card elements with staggered entry animation
+    const cardEls = cards.map((card, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      const color = categoryColors[card.category] || 'indigo';
+
+      // Extract emoji from title if present, otherwise use category-based one
+      let emoji = '';
+      const emojiMatch = card.title.match(/(\p{Emoji_Presentation}|\p{Extended_Pictographic})/u);
+      if (emojiMatch) {
+        emoji = emojiMatch[0];
+      }
+
+      el.innerHTML = `
+        ${emoji ? `<span class="card-emoji">${emoji}</span>` : ''}
+        <span class="card-category-pill" data-color="${color}">${card.category || ''}</span>
+        <h2 class="card-title">${card.title}</h2>
+        <p class="card-summary">${card.summary}</p>
+        <ul class="card-keypoints">
+          ${card.keyPoints.map(p => `<li>${p}</li>`).join('')}
+        </ul>
+      `;
+      el.addEventListener('click', () => {
+        if (i !== currentIndex) goTo(i);
+      });
+      carousel.appendChild(el);
+
+      // Staggered entry
+      setTimeout(() => el.classList.add('entered'), 400 + i * 80);
+
+      return el;
+    });
+
+    // Create dots
+    const dotEls = cards.map((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.addEventListener('click', () => goTo(i));
+      dotsContainer.appendChild(dot);
+      return dot;
+    });
+
+    function layoutCards() {
+      const isMobile = window.innerWidth <= 640;
+      const cardW = isMobile ? 340 : 520;
+      const gap = isMobile ? 30 : 50;
+
+      cardEls.forEach((el, i) => {
+        const offset = i - currentIndex;
+        const abs = Math.abs(offset);
+        const active = offset === 0;
+
+        const tx = offset * (cardW * 0.48 + gap);
+        const tz = active ? 60 : -abs * 100;
+        const ry = offset * -12;
+        const s = active ? 1 : Math.max(0.72 - abs * 0.06, 0.5);
+        const op = active ? 1 : Math.max(0.5 - abs * 0.2, 0);
+
+        // Only override transform if card has entered
+        if (el.classList.contains('entered')) {
+          el.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${s})`;
+        }
+        el.style.opacity = op;
+        el.style.zIndex = 10 - abs;
+        el.style.pointerEvents = abs <= 2 ? 'auto' : 'none';
+        el.classList.toggle('active', active);
+      });
+
+      dotEls.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+      progressEl.textContent = `${currentIndex + 1} / ${cards.length}`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === cards.length - 1;
+
+      // Progress bar
+      const pct = ((currentIndex + 1) / cards.length) * 100;
+      progressBar.style.width = pct + '%';
+    }
+
+    function showCompletion() {
+      const categories = new Set(cards.map(c => c.category).filter(Boolean));
+      document.getElementById('stat-cards').textContent = cards.length;
+      document.getElementById('stat-categories').textContent = categories.size;
+      document.getElementById('completion-sub').textContent =
+        `${cards.length} concepts about "${DATA.meta.title}"`;
+      completion.classList.add('show');
+    }
+
+    function goTo(idx) {
+      if (isAnimating || idx < 0 || idx >= cards.length || idx === currentIndex) return;
+      isAnimating = true;
+      currentIndex = idx;
+      layoutCards();
+      setTimeout(() => { isAnimating = false; }, 600);
+    }
+
+    // Nav button press visual feedback
+    function flashBtn(btn) {
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 150);
+    }
+
+    prevBtn.addEventListener('click', () => { flashBtn(prevBtn); goTo(currentIndex - 1); });
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex === cards.length - 1) {
+        showCompletion();
+      } else {
+        flashBtn(nextBtn);
+        goTo(currentIndex + 1);
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (completion.classList.contains('show')) return;
+      if (e.key === 'ArrowLeft') { flashBtn(prevBtn); goTo(currentIndex - 1); }
+      if (e.key === 'ArrowRight') {
+        if (currentIndex === cards.length - 1) { showCompletion(); }
+        else { flashBtn(nextBtn); goTo(currentIndex + 1); }
+      }
+    });
+
+    // Wheel
+    let wc = false;
+    document.addEventListener('wheel', e => {
+      if (wc || completion.classList.contains('show')) return;
+      wc = true;
+      if (e.deltaY > 0 || e.deltaX > 0) {
+        if (currentIndex === cards.length - 1) showCompletion();
+        else goTo(currentIndex + 1);
+      }
+      else if (e.deltaY < 0 || e.deltaX < 0) goTo(currentIndex - 1);
+      setTimeout(() => { wc = false; }, 600);
+    }, { passive: true });
+
+    // Touch
+    let tx0 = 0, ty0 = 0;
+    document.addEventListener('touchstart', e => {
+      tx0 = e.changedTouches[0].clientX;
+      ty0 = e.changedTouches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (completion.classList.contains('show')) return;
+      const dx = e.changedTouches[0].clientX - tx0;
+      const dy = e.changedTouches[0].clientY - ty0;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) {
+          if (currentIndex === cards.length - 1) showCompletion();
+          else goTo(currentIndex + 1);
+        } else {
+          goTo(currentIndex - 1);
+        }
+      }
+    }, { passive: true });
+
+    // Restart
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      completion.classList.remove('show');
+      currentIndex = 0;
+      layoutCards();
+    });
+
+    // Initial layout after entry animations settle
+    setTimeout(layoutCards, 500);
+    window.addEventListener('resize', layoutCards);
+  </script>
+</body>
+</html>

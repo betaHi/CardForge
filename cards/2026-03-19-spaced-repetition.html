@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaced Repetition — CardForge</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --accent: #6366f1;
+  --accent-light: #818cf8;
+  --accent-bg: rgba(99,102,241,0.06);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: rgba(0,0,0,0.06);
+  --bg: #f8fafc;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle background texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(168,85,247,0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(59,130,246,0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Top Bar — minimal, almost invisible */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+}
+
+.doc-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+}
+
+.source-link {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.source-link:hover {
+  opacity: 1;
+}
+
+/* Carousel */
+.carousel-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+  padding: 20px 0;
+}
+
+.carousel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+/* Card */
+.card {
+  position: absolute;
+  width: 520px;
+  min-height: 360px;
+  max-height: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 44px 40px 36px;
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.card.active {
+  background: var(--surface-raised);
+  border-color: rgba(99,102,241,0.1);
+  box-shadow:
+    0 0 0 1px rgba(99,102,241,0.04),
+    0 4px 6px -1px rgba(0,0,0,0.03),
+    0 20px 50px -12px rgba(99,102,241,0.12),
+    0 40px 80px -20px rgba(0,0,0,0.08);
+  cursor: default;
+}
+
+/* Inactive card: show title faintly for context */
+.card:not(.active) {
+  background: rgba(255,255,255,0.7);
+}
+
+.card:not(.active) .card-category {
+  opacity: 0.3;
+}
+
+.card:not(.active) .card-title {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+.card:not(.active) .card-summary {
+  opacity: 0;
+  max-height: 0;
+  margin: 0;
+}
+
+.card:not(.active) .card-keypoints {
+  opacity: 0;
+  max-height: 0;
+}
+
+/* Card number indicator */
+.card-number {
+  font-size: 64px;
+  font-weight: 700;
+  color: rgba(99,102,241,0.05);
+  line-height: 1;
+  position: absolute;
+  top: 20px;
+  right: 32px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.6s;
+}
+
+.card.active .card-number {
+  color: rgba(99,102,241,0.07);
+}
+
+/* Category */
+.card-category {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  transition: opacity 0.5s;
+}
+
+.card-category:empty {
+  display: none;
+}
+
+/* Title */
+.card-title {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+  transition: all 0.5s;
+}
+
+/* Summary */
+.card-summary {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+  transition: all 0.5s;
+  overflow: hidden;
+}
+
+/* Key Points */
+.card-keypoints {
+  list-style: none;
+  padding: 0;
+  margin-top: auto;
+  transition: all 0.5s;
+  overflow: hidden;
+}
+
+.card-keypoints li {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  padding: 10px 0 10px 28px;
+  position: relative;
+}
+
+.card-keypoints li + li {
+  border-top: 1px solid rgba(0,0,0,0.04);
+}
+
+.card-keypoints li::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  opacity: 0.5;
+}
+
+/* Bottom controls — clean single row */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 40px 24px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+}
+
+.nav-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 18px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.nav-btn:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: rgba(99,102,241,0.15);
+}
+
+.nav-btn:disabled {
+  opacity: 0.2;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Progress dots inline */
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.08);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.dot:hover {
+  background: rgba(0,0,0,0.15);
+}
+
+.dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+}
+
+/* Keyboard hint — only show on hover */
+.shortcut-hint {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 20;
+}
+
+body:hover .shortcut-hint {
+  opacity: 0.4;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .card {
+    width: 340px;
+    min-height: 280px;
+    max-height: 420px;
+    padding: 32px 24px 28px;
+    border-radius: 18px;
+  }
+
+  .card-number {
+    font-size: 48px;
+    top: 16px;
+    right: 20px;
+  }
+
+  .card-title {
+    font-size: 21px;
+  }
+
+  .card-summary {
+    font-size: 14px;
+  }
+
+  .card-keypoints li {
+    font-size: 13px;
+  }
+
+  .top-bar {
+    padding: 16px 20px;
+  }
+
+  .controls {
+    padding: 12px 20px 20px;
+  }
+
+  .carousel-wrapper {
+    perspective: 900px;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <h1 class="doc-title">Spaced Repetition</h1>
+    <a class="source-link" href="https://en.wikipedia.org/wiki/Spaced_repetition" target="_blank" rel="noopener">View source ↗</a>
+  </header>
+
+  <main class="carousel-wrapper">
+    <div class="carousel" id="carousel"></div>
+  </main>
+
+  <nav class="controls">
+    <button class="nav-btn" id="prev-btn" aria-label="Previous card">‹</button>
+    <div class="dots" id="dots"></div>
+    <span class="progress-text" id="progress">1 / 1</span>
+    <button class="nav-btn" id="next-btn" aria-label="Next card">›</button>
+  </nav>
+
+  <div class="shortcut-hint">← → to navigate</div>
+
+  <script>
+    const DATA = {"meta":{"title":"Spaced Repetition","source":"https://en.wikipedia.org/wiki/Spaced_repetition","generatedAt":"2026-03-19","lang":"auto"},"cards":[{"id":1,"title":"What is Spaced Repetition?","summary":"Spaced repetition is an evidence-based learning technique where you review information at gradually increasing time intervals. Difficult items appear more often, while easier ones appear less frequently, taking advantage of how our brains naturally strengthen memories over time.","keyPoints":["Review intervals grow longer as you master material","Harder items shown more often, easier items less often","Proven to increase learning speed and long-term retention"],"category":"Overview"},{"id":2,"title":"The Forgetting Curve","summary":"In the 1880s, German scientist Hermann Ebbinghaus discovered that we forget learned information in a predictable pattern over time. He created the 'forgetting curve' — a graph showing memory decay — and found that reviewing material at spaced intervals can dramatically slow this forgetting.","keyPoints":["Memory decays predictably without review","Timely reviews reset the forgetting curve","Each review makes the memory more durable"],"category":"Core Concept"},{"id":3,"title":"How the Spacing Effect Works","summary":"When you space out your reviews with increasing intervals, each retrieval becomes harder due to elapsed time. This difficulty actually creates deeper processing in long-term memory. The first review happens early to build confidence, then intervals expand to strengthen retention.","keyPoints":["Harder retrieval = deeper memory encoding","Early first review builds initial success","Expanding intervals progressively strengthen recall"],"category":"Core Concept"},{"id":4,"title":"The Leitner System","summary":"Created by Sebastian Leitner in 1973, this is a simple physical flashcard system with multiple boxes. Correctly answered cards move to the next box (reviewed less often), while incorrect cards return to the first box (reviewed more frequently). It is one of the most popular non-digital implementations.","keyPoints":["Uses 5 boxes representing review frequency levels","Correct answers advance cards, wrong answers reset them","Simple enough to use with physical flashcards"],"category":"Methods"},{"id":5,"title":"Early Research: From Ebbinghaus to Spitzer","summary":"After Ebbinghaus's foundational work, H.F. Spitzer tested spaced repetition on over 3,600 sixth-graders in Iowa in 1939, proving its effectiveness. In the 1960s-70s, cognitive psychologists like Landauer and Bjork further explored how manipulating repetition timing improves recall.","keyPoints":["Spitzer's 1939 study: first large-scale validation","Landauer & Bjork (1978): face-name association experiments","Pimsleur courses: early practical application to language learning"],"category":"History"},{"id":6,"title":"Applications Beyond Simple Memorization","summary":"While traditionally used for memorizing facts and vocabulary, research shows spaced repetition also helps with complex tasks. Studies have demonstrated benefits for learning math principles, procedural skills, and even surgical training — not just rote memorization.","keyPoints":["Math: participants scored higher on tests using spaced practice","Medical training: improved surgical procedure proficiency","Works for procedural knowledge, not just factual recall"],"category":"Applications"},{"id":7,"title":"Helping Patients with Memory Disorders","summary":"Researchers found that spaced repetition helps patients with Alzheimer's and other memory impairments. Patients can learn names, daily tasks, and personal information — sometimes retaining it for weeks or months. The high success rate and low error rate make it particularly suitable for clinical use.","keyPoints":["Alzheimer's patients retained information for weeks to months","Works for names, daily tasks, and self-related information","High success rate with minimal errors during learning"],"category":"Applications"},{"id":8,"title":"Working Memory and Task Complexity","summary":"A 2013 study by Bui et al. found that people with higher working memory benefit more from spaced repetition, especially on challenging tasks. This suggests that the effectiveness of spaced repetition can vary depending on individual cognitive capacity and task difficulty.","keyPoints":["Higher working memory = greater benefit from spacing","Task complexity interacts with spacing effectiveness","Feedback after wrong answers improves subsequent recall"],"category":"Research"},{"id":9,"title":"Software and Algorithms","summary":"Since the 1980s, computers have enabled automated spaced repetition scheduling. Key algorithm families include the Leitner system, the SM family (used in SuperMemo), the DASH family, and newer approaches like FSRS. Software adjusts intervals individually per card to target a desired recall rate.","keyPoints":["SM algorithms (SuperMemo): SM-0 through SM-18","FSRS: modern open-source algorithm used in Anki","Software schedules thousands of cards individually"],"category":"Technology"},{"id":10,"title":"Popular Spaced Repetition Software","summary":"Many software tools implement spaced repetition. Anki is a popular free, open-source option supporting multiple platforms. SuperMemo pioneered the field in 1987. Other notable tools include Mnemosyne, Quizlet, and various language-specific apps like Duolingo that incorporate spacing principles.","keyPoints":["Anki: free, open-source, cross-platform, highly customizable","SuperMemo: the original SRS software from 1987","Duolingo and other apps use spacing principles internally"],"category":"Technology"},{"id":11,"title":"Key Takeaway: Why Spaced Repetition Works","summary":"Spaced repetition works because it aligns with how human memory naturally functions. By reviewing at optimal intervals — just before you would forget — each review strengthens the memory trace more efficiently than cramming. It is one of the most well-supported techniques in learning science.","keyPoints":["Exploits the psychological spacing effect","More efficient than massed practice (cramming)","Backed by over 140 years of research"],"category":"Summary"}]};
+    const cards = DATA.cards;
+    let currentIndex = 0;
+    let isAnimating = false;
+
+    const carousel = document.getElementById('carousel');
+    const progressEl = document.getElementById('progress');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const dotsContainer = document.getElementById('dots');
+
+    // Create card elements
+    const cardEls = cards.map((card, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <span class="card-number">${String(i + 1).padStart(2, '0')}</span>
+        <span class="card-category">${card.category || ''}</span>
+        <h2 class="card-title">${card.title}</h2>
+        <p class="card-summary">${card.summary}</p>
+        <ul class="card-keypoints">
+          ${card.keyPoints.map(p => `<li>${p}</li>`).join('')}
+        </ul>
+      `;
+      el.addEventListener('click', () => {
+        if (i !== currentIndex) goTo(i);
+      });
+      carousel.appendChild(el);
+      return el;
+    });
+
+    // Create dots
+    const dotEls = cards.map((_, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.addEventListener('click', () => goTo(i));
+      dotsContainer.appendChild(dot);
+      return dot;
+    });
+
+    function layoutCards() {
+      const isMobile = window.innerWidth <= 640;
+      const cardW = isMobile ? 340 : 520;
+      const gap = isMobile ? 30 : 50;
+
+      cardEls.forEach((el, i) => {
+        const offset = i - currentIndex;
+        const abs = Math.abs(offset);
+        const active = offset === 0;
+
+        const tx = offset * (cardW * 0.48 + gap);
+        const tz = active ? 60 : -abs * 100;
+        const ry = offset * -12;
+        const s = active ? 1 : Math.max(0.72 - abs * 0.06, 0.5);
+        const op = active ? 1 : Math.max(0.55 - abs * 0.22, 0);
+
+        el.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${s})`;
+        el.style.opacity = op;
+        el.style.zIndex = 10 - abs;
+        el.style.pointerEvents = abs <= 2 ? 'auto' : 'none';
+        el.classList.toggle('active', active);
+      });
+
+      dotEls.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+      progressEl.textContent = `${currentIndex + 1} / ${cards.length}`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === cards.length - 1;
+    }
+
+    function goTo(idx) {
+      if (isAnimating || idx < 0 || idx >= cards.length || idx === currentIndex) return;
+      isAnimating = true;
+      currentIndex = idx;
+      layoutCards();
+      setTimeout(() => { isAnimating = false; }, 600);
+    }
+
+    prevBtn.addEventListener('click', () => goTo(currentIndex - 1));
+    nextBtn.addEventListener('click', () => goTo(currentIndex + 1));
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') goTo(currentIndex - 1);
+      if (e.key === 'ArrowRight') goTo(currentIndex + 1);
+    });
+
+    // Wheel
+    let wc = false;
+    document.addEventListener('wheel', e => {
+      if (wc) return;
+      wc = true;
+      if (e.deltaY > 0 || e.deltaX > 0) goTo(currentIndex + 1);
+      else if (e.deltaY < 0 || e.deltaX < 0) goTo(currentIndex - 1);
+      setTimeout(() => { wc = false; }, 600);
+    }, { passive: true });
+
+    // Touch
+    let tx0 = 0, ty0 = 0;
+    document.addEventListener('touchstart', e => {
+      tx0 = e.changedTouches[0].clientX;
+      ty0 = e.changedTouches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - tx0;
+      const dy = e.changedTouches[0].clientY - ty0;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        dx < 0 ? goTo(currentIndex + 1) : goTo(currentIndex - 1);
+      }
+    }, { passive: true });
+
+    layoutCards();
+    window.addEventListener('resize', layoutCards);
+  </script>
+</body>
+</html>
